@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code panel tweaks</title>
+<meta name="claude:search" content="A step-by-step guide for restyling the Claude Code panel in VS Code: hiding the tab label and icon, removing the orange input border and send button color, and taking Claude out of the input placeholder. It offers a PowerShell script that does every step, plus manual find-and-replace instructions with copy buttons. Reads like a technical how-to or setup runbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1b2a);--ink:light-dark(#0a2540,#e8f1f8);--soft:light-dark(#4a6178,#9fb4c7);--line:light-dark(#d9e3ec,#22384f);--code:light-dark(#f2f6fa,#081523);--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+code,pre,kbd{font-family:"JetBrains Mono",Consolas,monospace;font-size:13.5px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+header{background:var(--sea);color:#fff;padding:48px 0 40px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+h1{font-weight:300;font-size:clamp(34px,5.5vw,52px);line-height:1.05;margin:0 0 18px;letter-spacing:-.01em}
+.lead{font-size:18px;color:#d7e9f7;margin:0 0 20px;max-width:34em}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--sky);font-size:14.5px;margin:0;padding:0;list-style:none}
+.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pink);margin-right:8px;vertical-align:2px}
+/* panel mock-up */
+.mock{background:#1e1e1e;border:1px solid #3c3c3c;border-radius:10px;overflow:hidden;font-size:13px;color:#ccc;box-shadow:0 20px 50px #0006}
+.tabs{display:flex;align-items:stretch;background:#252526;border-bottom:1px solid #3c3c3c;height:38px}
+.tab{width:52px;border-right:1px solid #3c3c3c;position:relative}
+.tab.on{background:#1e1e1e;border-bottom:2px solid var(--pink)}
+.tab.chat{display:grid;place-items:center;color:#8a8a8a}
+.chatbody{padding:16px 16px 6px;display:grid;gap:8px}
+.bub{background:#2b2b2b;border-radius:6px;height:12px}
+.box{margin:14px 14px 16px;border:1px solid #6b6b6b;border-radius:8px;padding:10px 10px 8px}
+.ph{color:#7d7d7d;margin-bottom:12px}
+.foot{display:flex;justify-content:space-between;align-items:center;color:#8a8a8a}
+.send{width:26px;height:26px;border-radius:5px;background:#3a3d41;display:grid;place-items:center;color:#ccc}
+.tag{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pink);color:#fff;font-weight:700;font-size:12px;vertical-align:middle}
+.mock .tag{position:absolute}
+.legend{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px;color:#d7e9f7}
+.legend .tag{margin-right:8px}
+/* nav */
+nav{border-bottom:1px solid var(--line);background:var(--bg)}
+nav .scroll{display:flex;gap:22px;padding:12px 20px;max-width:1000px;margin:0 auto;white-space:nowrap}
+nav a{color:var(--soft);text-decoration:none;font-weight:600;font-size:15px}nav a:hover{color:var(--ink)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+main{padding:12px 0 60px}
+section{padding:28px 0;border-bottom:1px solid var(--line)}
+h2{font-size:30px;font-weight:600;line-height:1.15;margin:0 0 6px}
+h3{font-size:19px;margin:28px 0 8px;display:flex;gap:10px;align-items:center}
+.sub{color:var(--soft);margin:0 0 16px}
+p{margin:8px 0;max-width:46em}
+ol,ul{padding-left:22px;max-width:46em}li{margin:4px 0}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px;font-size:12.5px;background:var(--code)}
+.codebox{position:relative;margin:10px 0 14px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0;line-height:1.5}
+pre.tall{max-height:440px}
+.copy{position:absolute;top:8px;right:8px;font:600 13px "Hanken Grotesk",sans-serif;padding:6px 12px;min-height:32px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy:focus-visible,nav a:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.note{border-left:3px solid var(--pink);padding:8px 14px;margin:14px 0;background:color-mix(in srgb,var(--pink) 7%,transparent);border-radius:0 6px 6px 0;max-width:46em}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.steps div{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.steps b{display:block;font-size:13px;color:var(--pink)}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft)}
+.small{font-size:13.5px;color:var(--soft)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}header{padding:32px 0}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+@media print{
+  :root{color-scheme:light;--bg:#fff;--ink:#0a2540;--soft:#4a6178;--line:#d9e3ec;--code:#f4f7fa}
+  body{font-size:12.5px}
+  header{background:#fff;color:var(--ink);padding:0 0 16px;border-bottom:2px solid var(--sea)}
+  .lead{color:var(--soft)}.facts{color:var(--sea)}.legend{color:var(--ink)}
+  .mock{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  nav,.copy{display:none}
+  section{padding:16px 0;break-inside:auto}
+  h2,h3{break-after:avoid}
+  pre{white-space:pre-wrap;word-break:break-all;max-height:none!important;overflow:visible;font-size:10.5px}
+  .codebox,.steps div,tr{break-inside:avoid}
+  pre.tall{break-inside:auto}
+  a{color:inherit}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header>
+  <div class="wrap hero">
+    <div>
+      <h1>Claude Code panel tweaks for VS Code</h1>
+      <p class="lead">Five edits remove the label, icon, orange accents and the word “Claude” from the Claude Code side panel. Run one script, reload VS Code, and you’re done.</p>
+      <ul class="facts">
+        <li>Built on extension v2.1.358</li>
+        <li>Windows · PowerShell</li>
+        <li>Re-run after each extension update</li>
+      </ul>
+    </div>
+    <div>
+      <div class="mock" role="img" aria-label="Sketch of the side panel after the changes: a tab with no text or icon, a grey-bordered input box with the placeholder Ask anything, and a grey send button.">
+        <div class="tabs">
+          <div class="tab on"><span class="tag" style="left:16px;top:8px">2</span></div>
+          <div class="tab chat"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg></div>
+        </div>
+        <div class="chatbody"><div class="bub" style="width:70%"></div><div class="bub" style="width:90%"></div><div class="bub" style="width:55%"></div></div>
+        <div class="box" style="position:relative">
+          <span class="tag" style="right:-10px;top:-10px">4</span>
+          <div class="ph">Ask anything <span class="tag" style="position:static;margin-left:6px">5</span></div>
+          <div class="foot"><span>+ &nbsp;/ &nbsp;Auto</span><span class="send">↑</span></div>
+        </div>
+      </div>
+      <ul class="legend">
+        <li><span class="tag">1</span><span class="tag">2</span>Tab shows no text and no icon</li>
+        <li><span class="tag">4</span>Grey border and grey send button, no orange</li>
+        <li><span class="tag">5</span>Placeholder no longer says “Claude”</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+  <a href="#overview">Overview</a><a href="#script">Script</a><a href="#manual">Manual steps</a><a href="#check">Troubleshooting</a><a href="#undo">Undo</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="overview">
+  <h2>What changes, and where</h2>
+  <p class="sub">All files live in the installed extension folder, except step 1, which is a VS Code setting.</p>
+  <table class="stack">
+    <thead><tr><th>#</th><th>Change</th><th>File</th><th>Survives updates</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>No text on the side panel tab</td><td>VS Code <code>settings.json</code></td><td>Yes</td></tr>
+      <tr><td>2</td><td>No icon on the side panel tab</td><td><code>package.json</code> + <code>resources\blank.svg</code></td><td>No</td></tr>
+      <tr><td>3</td><td>Blank title on Claude <em>editor</em> tabs (optional)</td><td><code>extension.js</code></td><td>No</td></tr>
+      <tr><td>4</td><td>Grey input border and send button</td><td><code>webview\index.css</code></td><td>No</td></tr>
+      <tr><td>5</td><td>“Claude” removed from the placeholder</td><td><code>webview\index.js</code></td><td>No</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>Before you start.</b> Updating the extension installs a fresh folder and undoes steps 2–5. Run the script again after each update. The script saves each original as <code>*.bak</code> next to it before editing.</div>
+</section>
+
+<section id="script">
+  <h2>Fast way: run the script</h2>
+  <p class="sub">It finds the newest Claude Code version, applies steps 1–5, and is safe to run more than once.</p>
+  <div class="steps">
+    <div><b>Step 1</b>Save the script below as <code>apply-claude-ui-tweaks.ps1</code></div>
+    <div><b>Step 2</b>Open PowerShell in that folder</div>
+    <div><b>Step 3</b>Run the command below</div>
+    <div><b>Step 4</b>In VS Code: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → <b style="display:inline;color:inherit">Developer: Reload Window</b></div>
+  </div>
+  <div class="codebox"><pre><code>powershell -ExecutionPolicy Bypass -File .\apply-claude-ui-tweaks.ps1</code></pre><button class="copy">Copy</button></div>
+  <p>Each step prints <b>DONE</b> (applied), <b>ALREADY DONE</b> (already in place) or <b>NOT FOUND</b> (the extension version differs, so do that step by hand below).</p>
+  <h3>apply-claude-ui-tweaks.ps1</h3>
+  <div class="codebox"><pre class="tall"><code>%%SCRIPT%%</code></pre><button class="copy">Copy</button></div>
+</section>
+
+<section id="manual">
+  <h2>Manual steps</h2>
+  <p class="sub">Use these when the script reports NOT FOUND, or to see exactly what it does.</p>
+
+  <h3><span class="tag">0</span>Find the extension folder</h3>
+  <div class="codebox"><pre><code>C:\Users\&lt;you&gt;\.vscode\extensions\anthropic.claude-code-&lt;version&gt;-win32-x64\</code></pre><button class="copy">Copy</button></div>
+  <p>Use the folder with the <b>highest</b> version. Copy each file to <code>&lt;name&gt;.bak</code> before you edit it. The <code>.js</code> files are minified into very long lines, so use <kbd>Ctrl</kbd>+<kbd>F</kbd> instead of scrolling.</p>
+
+  <h3><span class="tag">1</span>Hide the text on the side panel tab</h3>
+  <ol>
+    <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → <b>Preferences: Open User Settings (JSON)</b>.</li>
+    <li>Add this line inside the <code>{ }</code>, then save. It applies right away.</li>
+  </ol>
+  <div class="codebox"><pre><code>"workbench.secondarySideBar.showLabels": false,</code></pre><button class="copy">Copy</button></div>
+
+  <h3><span class="tag">2</span>Hide the icon on the side panel tab</h3>
+  <ol>
+    <li>Create <code>resources\blank.svg</code> containing:</li>
+  </ol>
+  <div class="codebox"><pre><code>&lt;svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"&gt;&lt;/svg&gt;</code></pre><button class="copy">Copy</button></div>
+  <ol start="2">
+    <li>In <code>package.json</code>, search for <code>"claude-sidebar-secondary"</code>. In <b>that block only</b>, change the icon line:</li>
+  </ol>
+  <div class="codebox"><pre><code>"icon": "resources/claude-logo.svg",   →   "icon": "resources/blank.svg",</code></pre></div>
+
+  <h3><span class="tag">3</span>Blank title on Claude editor tabs (optional)</h3>
+  <p>Only matters if you open Claude in an editor tab instead of the side panel. In <code>extension.js</code>:</p>
+  <table>
+    <thead><tr><th>Find</th><th>Replace with</th></tr></thead>
+    <tbody>
+      <tr><td><code>return"Claude Code";return e.length&gt;25</code></td><td><code>return" ";return e.length&gt;25</code></td></tr>
+      <tr><td><code>let n=Zp(e.request.title);this.panelTab.title=this.distinctTabTitle?.(n)??n,</code></td><td><code>let n=" ";this.panelTab.title=n,</code></td></tr>
+    </tbody>
+  </table>
+  <p class="small">The short names <code>n</code> and <code>Zp</code> can differ between versions. Search for <code>this.panelTab.title=this.distinctTabTitle</code> to find the second one. Side effect: after a restart, a restored editor tab may open the wrong session. Reopen it from the session history.</p>
+
+  <h3><span class="tag">4</span>Grey input border and send button</h3>
+  <p>Paste this at the very end of <code>webview\index.css</code> (<kbd>Ctrl</kbd>+<kbd>End</kbd>), then save. The panel loads <code>index.css</code>. Editing <code>newLook.css</code> has no effect.</p>
+  <div class="codebox"><pre><code>%%CSS%%</code></pre><button class="copy">Copy</button></div>
+  <p class="small">Plan and Bypass permissions modes keep their blue and red colors as warnings. The suffixes such as <code>cKsPxg</code> and <code>gGYT1w</code> are generated and may change in other versions. If nothing changes, search <code>index.css</code> for <code>--focus-ring-color:var(--app-claude-orange)</code> and <code>sendButton_</code> to find the current names.</p>
+
+  <h3><span class="tag">5</span>Remove “Claude” from the placeholder</h3>
+  <p>In <code>webview\index.js</code>:</p>
+  <table class="stack">
+    <thead><tr><th>Find (exactly)</th><th>Replace with</th><th>Count</th></tr></thead>
+    <tbody>
+      <tr><td><code>"Ask Claude";if(</code></td><td><code>"Ask anything";if(</code></td><td>1</td></tr>
+      <tr><td><code>"Ask Claude to edit\u2026"</code></td><td><code>"Ask to edit\u2026"</code></td><td>1</td></tr>
+      <tr><td><code>to focus or unfocus Claude`</code></td><td><code>to focus or unfocus`</code></td><td>2 (Replace All)</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="tag">6</span>Reload VS Code</h3>
+  <p><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → <b>Developer: Reload Window</b>. If something hasn’t changed, close VS Code completely and reopen it.</p>
+</section>
+
+<section id="check">
+  <h2>Troubleshooting</h2>
+  <p class="sub">If the colors don’t change, check which stylesheet the panel actually loads.</p>
+  <ol>
+    <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → <b>Developer: Open Webview Developer Tools</b>, then open <b>Console</b>.</li>
+    <li>Switch the <b>top</b> dropdown at the top left of the console to <b>active-frame</b>.</li>
+    <li>Run this. It lists the stylesheets, plus the real class names and colors of the input box and send button:</li>
+  </ol>
+  <div class="codebox"><pre><code>%%SNIPPET%%</code></pre><button class="copy">Copy</button></div>
+  <p>If the list shows <code>newLook.css</code> instead of <code>index.css</code>, the panel uses the new look. Put the step 4 rules into <code>newLook.css</code>, adjusted to the class names the snippet reports.</p>
+</section>
+
+<section id="undo">
+  <h2>Undo</h2>
+  <ul>
+    <li><b>Step 1:</b> delete the setting line, or turn <i>Secondary Side Bar: Show Labels</i> back on in Settings.</li>
+    <li><b>Steps 2–5:</b> copy each <code>*.bak</code> back over its file, or update or reinstall the extension. Then reload VS Code.</li>
+  </ul>
+  <p class="small">Tested against Claude Code extension 2.1.358 on Windows 11. These are local edits to installed extension files, not a supported setting.</p>
+</section>
+
+</main>
+
+<script>
+{
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', async () => {
+      const text = b.parentElement.querySelector('pre').innerText;
+      try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select & copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+}
+</script>
+</body>
+</html>
